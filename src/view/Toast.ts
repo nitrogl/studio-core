@@ -35,6 +35,7 @@ class Toast {
     const toast = new bootstrap.Toast($toast[0], { delay: delay });
     $toast.on("hidden.bs.toast", () => $toast.remove());
     toast.show();
+    StudioLog.add(kind, message);
   }
 }
 // ----------------------------------------------------------------
