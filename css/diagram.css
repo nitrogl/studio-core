@@ -103,6 +103,26 @@
   font-size: 12px;
 }
 
+.st-broken .st-stale {
+  background: color-mix(in srgb, var(--st-error) 16%, transparent);
+  color: var(--st-error);
+}
+
+.st-broken .st-diagram-body {
+  position: relative;
+  isolation: isolate;
+}
+
+.st-broken .st-diagram-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--st-broken);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--st-error) 55%, transparent);
+  pointer-events: none;
+  z-index: 10;
+}
+
 .st-diagram {
   flex: 1;
   overflow: auto;

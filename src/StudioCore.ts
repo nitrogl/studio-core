@@ -13,7 +13,7 @@ class StudioCore {
    *
    * @type {string}
    */
-  static VERSION = "3.7.0";
+  static VERSION = "3.8.0";
 
   /**
    * The application, as configure() set it (see defaults()).

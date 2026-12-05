@@ -1,6 +1,6 @@
 {
   "name": "studio-core",
-  "version": "3.5.0",
+  "version": "3.8.0",
   "private": true,
   "type": "module",
   "description": "The shared parts of PieStudio and CryStudio: text and history, notation in LaTeX with KaTeX, the views of the diagram and of the code, dialogs and themes",
