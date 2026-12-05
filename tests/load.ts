@@ -19,8 +19,9 @@ const root = path.join(import.meta.dirname, "..");
  */
 const CLASSES: string[] = [
     "StudioCore", "text/I18n", "text/LineIndex", "text/LineBuffer", "text/ParseError", "text/TextDiff", "text/EditHistory", "text/EditError"
-  , "text/ZipWriter", "text/StudioMeta", "notation/Conventions", "notation/LatexLexer", "notation/HintParser"
-  , "notation/NotationTable", "notation/NotationWriter", "notation/TikzWriter", "engine/ProofScript"
+  , "text/ZipWriter", "text/StudioMeta", "text/StudioLog", "notation/Conventions", "notation/LatexLexer", "notation/HintParser"
+  , "notation/NotationTable", "notation/NotationWriter", "notation/TikzWriter", "engine/ProofScript", "engine/EngineSettings"
+  , "view/ThemeSettings"
 ];
 
 /**
@@ -29,7 +30,14 @@ const CLASSES: string[] = [
  * @return {Object} The context, where every class is defined.
  */
 function loadClasses() {
-  const context = vm.createContext({ console: console, TextEncoder: TextEncoder, TextDecoder: TextDecoder });
+  const kept = new Map();
+  const localStorage = {
+      getItem: (key: string) => (kept.has(key) ? kept.get(key) : null)
+    , setItem: (key: string, value: string) => kept.set(key, String(value))
+    , removeItem: (key: string) => kept.delete(key)
+    , clear: () => kept.clear()
+  };
+  const context = vm.createContext({ console: console, TextEncoder: TextEncoder, TextDecoder: TextDecoder, localStorage: localStorage, setTimeout: setTimeout, clearTimeout: clearTimeout });
   CLASSES.forEach(file => {
     const name = path.basename(file);
     const source = fs.readFileSync(path.join(root, "js", file + ".js"), "utf8");

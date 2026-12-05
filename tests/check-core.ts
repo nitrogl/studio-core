@@ -369,4 +369,61 @@ check(located.located("x", 12, 15) === "\\htmlData{st-range=2-5}{x}" && new core
 core.StudioCore.configure(before);
 check(core.StudioCore.app.sentences("a. b.").length === 1 && core.StudioCore.app.sentences(" ").length === 0, "by default, the text is one sentence");
 
+// The settings kept in the browser
+core.localStorage.clear();
+core.localStorage.setItem(core.StudioCore.storageKey("theme"), JSON.stringify({ preset: "paper", colours: {}, font: "", size: 120 }));
+const moved = core.ThemeSettings.load();
+check(moved.preset === "paper" && moved.size === 120 && core.localStorage.getItem(core.StudioCore.storageKey("theme")) === null
+  && JSON.parse(core.localStorage.getItem(core.StudioCore.storageKey("appearance"))).size === 120, "a theme kept where the light or dark choice is moves to its own key");
+core.localStorage.setItem(core.StudioCore.storageKey("theme"), JSON.stringify("light"));
+moved.size = 90;
+moved.save();
+check(core.ThemeSettings.load().size === 90 && core.localStorage.getItem(core.StudioCore.storageKey("theme")) === "\"light\"" && new core.ThemeSettings("light").preset === "studio",
+  "the theme and the light or dark choice keep apart");
+core.localStorage.setItem(core.StudioCore.storageKey("engine"), JSON.stringify({ maxMemoryMB: 2048, extraArgs: "undefined" }));
+check(new core.EngineSettings().getArgs().length === 0 && new core.EngineSettings().maxMemoryMB === 2048 && new core.EngineSettings({ extraArgs: String(undefined) }).getArgs().length === 0
+  && new core.EngineSettings({ extraArgs: 7 }).extraArgs === "" && new core.EngineSettings({ extraArgs: " -lib x " }).getArgs().join(" ") === "-lib x",
+  "extra arguments that read undefined are none, and the other settings stay");
+core.localStorage.clear();
+
+// The zoom of the page: what the pointer moves on the screen is the zoom times a length of the page
+check(core.StudioCore.zoom() === 1, "without a page there is no zoom");
+core.document = { body: { currentCSSZoom: 1.25 } };
+const resized = { size: { width: 350, height: 200 }, originalSize: { width: 300, height: 250 } };
+core.StudioCore.resizing(resized);
+check(core.StudioCore.zoom() === 1.25 && resized.size.width === 340 && resized.size.height === 210, "a border dragged under a zoom of 125% follows the pointer: "
+  + resized.size.width + " x " + resized.size.height);
+delete core.document;
+
+// The log: its entries in the storage of the browser, the steps of a
+// history, and the text that the user saves
+const logged = new core.EditHistory("x");
+core.StudioLog.start("1.0");
+core.StudioLog.watch(logged);
+logged.commit("xy", { label: "Add y" });
+logged.commit("xyz", { label: "Type", coalesce: "typing" });
+logged.commit("xyzw", { label: "Type", coalesce: "typing" });
+logged.undo();
+logged.redo();
+logged.goTo(0);
+core.StudioLog.add("verify", "2 goals:\n1 proved");
+core.StudioLog.flush();
+const stored = JSON.parse(core.localStorage.getItem("demo.log"));
+const logText = core.StudioLog.text();
+const logLines = logText.split("\n");
+const kinds = stored.map(entry => entry[1]).join(" ");
+check(kinds === "session edit edit undo redo undo undo verify" && stored[1][2] === "Add y" && stored[7][2] === "2 goals: 1 proved"
+  && /^Log of Demo, saved on \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \(UTC[+-]\d\d:\d\d\): 8 entries\.$/.test(logLines[0])
+  && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}  \+0:00:00  session  Demo 1\.0, in English$/.test(logLines[3])
+  && /  undo     Type$/.test(logLines[6]) && /  undo     Add y$/.test(logLines[9]) && /^demo-log-\d{4}-\d\d-\d\d-\d{4}\.txt$/.test(core.StudioLog.fileName()),
+  "the log: a session, the steps of the history (typing once, a jump back step by step), a verification; " + logLines[6].slice(24).trim());
+core.StudioLog.LIMIT = 3;
+core.StudioLog.add("edit", "one");
+core.StudioLog.add("edit", "two");
+core.StudioLog.flush();
+const kept = core.StudioLog.entries();
+core.StudioLog.clear();
+check(kept.length === 3 && kept[2][2] === "two" && core.StudioLog.entries().length === 0 && core.localStorage.getItem("demo.log") === "[]",
+  "the log keeps its newest entries, and nothing once cleared");
+
 process.exit(failures() ? 1 : 0);
